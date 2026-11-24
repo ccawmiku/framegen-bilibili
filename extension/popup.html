@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Framegen B站专属版</title>
+  <link rel="stylesheet" href="ui.css">
+  <link rel="stylesheet" href="popup.css">
+  <script type="module" src="popup.js"></script>
+</head>
+<body>
+  <header class="header">
+    <div class="brand">
+      <img src="icons/icon32.png" width="20" height="20" alt="">
+      <h1>Framegen</h1>
+      <span class="badge">B站版</span>
+      <span id="ver" class="version"></span>
+    </div>
+    <button id="tabHelp" class="button button-quiet view-button" type="button" aria-controls="help" aria-expanded="false">
+      <span id="openHelp">使用说明</span>
+      <span id="closeHelp" hidden>返回</span>
+    </button>
+  </header>
+
+  <main>
+    <div id="status">
+      <section id="playerStatus" class="hero-card" data-state="idle">
+        <div class="hero-top">
+          <div>
+            <div class="status-line">
+              <span class="status-dot"></span>
+              <h2 id="state">正在检测当前标签页…</h2>
+            </div>
+            <p id="stateHint" class="state-hint">请在 B 站视频播放页使用</p>
+          </div>
+          <button id="toggleFg" class="toggle-btn" type="button" disabled>开启插帧</button>
+        </div>
+        <div id="liveMetrics" class="metrics" hidden>
+          <div><span>输出帧率</span><strong id="outFps">-</strong></div>
+          <div><span>帧预算负载</span><strong id="midMs">-</strong></div>
+        </div>
+      </section>
+
+      <dl id="details" class="details" hidden>
+        <div><dt>当前显卡</dt><dd id="gpu">-</dd></div>
+        <div><dt>WebGPU</dt><dd>可用</dd></div>
+      </dl>
+
+      <div id="gpuNotice" class="gpu-notice" hidden>
+        <p>当前浏览器运行在集成显卡上，如性能不足建议切换至独显。</p>
+        <button id="showGpuHelp" class="text-button" type="button">查看切换方法</button>
+      </div>
+    </div>
+
+    <section id="help" class="help" hidden>
+      <details open>
+        <summary>如何在 B 站使用？</summary>
+        <p>打开任意 B 站视频，播放器右下角控制栏会出现「插帧」按钮：点击直接开关，鼠标悬停即可调整目标帧率（2× / 3× / 按屏幕帧率）与画质。</p>
+      </details>
+      <details>
+        <summary>提示 bwp-video 或无法读取画面？</summary>
+        <p>部分视频默认启用了 WASM 软解或受版权加密保护。请在 B 站播放器「设置」中关闭 WASM/软解后刷新页面即可；DRM 加密版权流受浏览器限制无法读取像素。</p>
+      </details>
+      <details id="gpuHelp">
+        <summary>笔记本双显卡切换方法</summary>
+        <ol>
+          <li>打开 Windows「设置 → 系统 → 显示 → 图形」。</li>
+          <li>添加 Chrome 或 Edge 浏览器，将其设为「高性能」独显。</li>
+          <li>完全重启浏览器后重新打开视频。</li>
+        </ol>
+      </details>
+    </section>
+
+    <div class="actions">
+      <button id="fullSettings" class="button button-quiet full-settings" type="button">
+        <span>打开完整高级设置</span>
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M7 17 17 7M7.5 7H17v9.5"/>
+        </svg>
+      </button>
+    </div>
+  </main>
+
+  <footer class="footer">
+    <span>基于 FlyHigh WebGPU 引擎</span>
+    <span class="license">MIT</span>
+  </footer>
+</body>
+</html>

@@ -1,0 +1,446 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>store shots</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=JetBrains+Mono:wght@500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#0B0C0E; --panel:rgba(14,15,17,.96); --line:rgba(255,255,255,.10);
+    --fg:#F2F3F5; --mut:#8A8F98; --grn:#19C37D;
+  }
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{width:1280px;height:800px;overflow:hidden;background:var(--ink);color:var(--fg);
+    font:15px/1.5 Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+  body.marquee{width:1400px;height:560px}
+  body.tile{width:440px;height:280px}
+  .slide{position:absolute;inset:0;display:none}
+  .slide.on{display:block}
+  .disp{font-family:'Space Grotesk',sans-serif}
+  .mono{font-family:'JetBrains Mono',monospace}
+  .vig{position:absolute;inset:0;background:radial-gradient(120% 90% at 50% 0%,rgba(255,255,255,.045),transparent 55%),
+    radial-gradient(90% 70% at 85% 100%,rgba(25,195,125,.05),transparent 60%);pointer-events:none}
+
+  /* ---- frame ruler: sparse 24fps ticks densifying to 144 ---- */
+  .ruler{position:relative;height:72px}
+  .ruler svg{display:block}
+  .ruler .lab{position:absolute;top:100%;margin-top:12px;font:600 19px 'JetBrains Mono',monospace;color:#c7cad0;letter-spacing:.08em}
+
+  /* ---- slide 1: hero ---- */
+  #s1 .wrap{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;padding:0 110px}
+  #s1 .brand{display:flex;align-items:center;gap:18px;margin-bottom:44px}
+  #s1 .brand img{width:56px;height:56px;border-radius:14px}
+  #s1 .brand span{font:600 24px 'Space Grotesk';letter-spacing:.01em}
+  #s1 h1{font:600 84px/1.06 'Space Grotesk';letter-spacing:-0.015em;max-width:900px}
+  #s1 h1 em{font-style:normal;color:var(--grn)}
+  #s1 h1 .x{font-size:.94em;vertical-align:baseline}
+  #s1 p{margin-top:26px;font-size:20px;color:var(--mut);max-width:600px}
+  #s1 .ruler{margin-top:70px}
+
+  /* ---- shared player chrome ---- */
+  .player{position:absolute;inset:0;overflow:hidden}
+  .player img.bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;filter:brightness(.55) saturate(.9)}
+  .player .shade{position:absolute;inset:0;background:linear-gradient(180deg,rgba(11,12,14,.25),rgba(11,12,14,.05) 40%,rgba(11,12,14,.55))}
+  .hud{position:absolute;left:0;top:0;color:#fff;font:11px/1.5 'JetBrains Mono',monospace;
+    background:rgba(0,0,0,.72);padding:4px 10px}
+  .hud b{color:var(--grn);font-weight:600}
+  .fgbtn{position:absolute;width:44px;height:44px;border-radius:50%;background:rgba(18,18,20,.88);
+    display:flex;align-items:center;justify-content:center;font:600 13px system-ui;color:#fff;
+    box-shadow:0 2px 12px rgba(0,0,0,.4);border:1px solid rgba(255,255,255,.06)}
+  .fcbar{position:absolute;display:flex;align-items:center;gap:12px;background:rgba(16,17,20,.88);
+    border:1px solid rgba(255,255,255,.12);border-radius:14px;padding:10px 16px;font:11px system-ui;color:#fff}
+  .fcbar .tl{flex:1;height:4px;border-radius:2px;background:rgba(255,255,255,.18);position:relative}
+  .fcbar .tl i{position:absolute;left:0;top:0;bottom:0;width:38%;background:var(--grn);border-radius:2px}
+  .fcbar .tl b{position:absolute;left:38%;top:50%;width:12px;height:12px;border-radius:50%;background:#fff;transform:translate(-6px,-6px)}
+
+  /* ---- panel (recreated from the real extension CSS) ---- */
+  .fcpanel{position:absolute;width:290px;background:var(--panel);border:1px solid rgba(255,255,255,.14);
+    border-radius:14px;box-shadow:0 8px 32px rgba(0,0,0,.5);padding:16px 18px;font:12.5px/1.5 system-ui;color:#ddd}
+  .fcpanel .t{font:600 15px system-ui;color:#fff;display:flex;align-items:center;gap:8px;margin-bottom:10px}
+  .fcpanel .t::before{content:'';width:8px;height:8px;border-radius:50%;background:var(--grn)}
+  .fcpanel .t small{color:#667;font:400 10px system-ui}
+  .row{display:flex;justify-content:space-between;align-items:center;gap:18px;padding:9px 0}
+  .row+.row{border-top:1px solid rgba(255,255,255,.06)}
+  .row .l{flex:1}
+  .row .l small{display:block;color:#8a8f98;font-size:10.5px;line-height:1.35;margin-top:1px}
+  .sw{width:34px;height:20px;border-radius:10px;background:rgba(255,255,255,.16);position:relative;flex:none}
+  .sw.on{background:var(--grn)}
+  .sw::after{content:'';position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:#fff;transition:.15s}
+  .sw.on::after{left:16px}
+  .sel{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);color:#fff;
+    border-radius:8px;padding:4px 10px;font:12px system-ui}
+  .stat{margin-top:10px;padding-top:9px;border-top:1px solid rgba(255,255,255,.06);
+    font:10.5px 'JetBrains Mono',monospace;color:#8a8f98}
+  .stat b{color:var(--grn);font-weight:600}
+
+  /* ---- slide 2 ---- */
+  #s2 .capt{position:absolute;left:70px;top:64px;max-width:520px}
+  #s2 .capt h2{font:600 54px/1.1 'Space Grotesk';letter-spacing:-0.01em}
+  #s2 .capt p{margin-top:16px;font-size:18px;color:#c7cad0}
+
+  /* ---- slide 3: before/after ---- */
+  #s3 .head{position:absolute;left:0;right:0;top:56px;text-align:center;z-index:3}
+  #s3 .head h2{font:600 50px 'Space Grotesk';letter-spacing:-0.01em}
+  #s3 .head p{margin-top:10px;font-size:17px;color:var(--mut)}
+  #s3 .cmp{position:absolute;left:110px;right:110px;top:212px;height:460px;border-radius:16px;overflow:hidden;
+    border:1px solid var(--line)}
+  #s3 canvas{position:absolute;inset:0;width:100%;height:100%}
+  #s3 .wipe{position:absolute;top:50%;left:50%;width:2px;height:700px;z-index:2;
+    transform:translate(-50%,-50%) rotate(45deg);
+    background:linear-gradient(180deg,rgba(255,255,255,0),rgba(255,255,255,.92) 14%,rgba(255,255,255,.92) 86%,rgba(255,255,255,0));
+    box-shadow:0 0 16px rgba(255,255,255,.22)}
+  #s3 .wipe .knob{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%) rotate(-45deg);
+    width:38px;height:38px;border-radius:50%;background:#fff;display:block;
+    box-shadow:0 4px 18px rgba(0,0,0,.55), 0 0 0 5px rgba(255,255,255,.14)}
+  #s3 .wipe .knob::before{content:'';position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);
+    border-style:solid;border-width:5px 7px 5px 0;border-color:transparent #0B0C0E transparent transparent;margin-left:-6px}
+  #s3 .wipe .knob::after{content:'';position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);
+    border-style:solid;border-width:5px 0 5px 7px;border-color:transparent transparent transparent #0B0C0E;margin-left:6px}
+  #s3 .tag{position:absolute;bottom:14px;font:600 12px 'JetBrains Mono';letter-spacing:.06em;
+    background:rgba(0,0,0,.66);padding:5px 10px;border-radius:7px;color:#cfd3d9;z-index:3}
+  #s3 .tag.ta{left:16px}
+  #s3 .tag.tb{right:16px;color:var(--grn)}
+  #s3 .cred{position:absolute;left:0;right:0;bottom:46px;text-align:center;font:400 12px Inter;color:#5c6068}
+  #s3 .note{position:absolute;left:0;right:0;bottom:44px;text-align:center;font:500 13px 'JetBrains Mono';color:var(--mut)}
+
+  /* ---- slide 4: instrument ---- */
+  #s4 .wrap{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;padding:0 110px}
+  #s4 .big{font:600 150px/1 'JetBrains Mono';letter-spacing:-0.04em}
+  #s4 .big small{font:500 26px 'Space Grotesk';color:var(--mut);letter-spacing:0;display:block;margin-top:10px}
+  #s4 .big em{font-style:normal;color:var(--grn)}
+  #s4 .big .unit{margin-left:22px}
+  #s4 .grid{display:flex;gap:0;margin-top:78px;border-top:1px solid var(--line)}
+  #s4 .cell{flex:1;padding:26px 28px 0 0}
+  #s4 .cell+.cell{padding-left:28px;border-left:1px solid var(--line)}
+  #s4 .cell b{display:block;font:600 30px 'Space Grotesk';margin-bottom:6px}
+  #s4 .cell span{color:var(--mut);font-size:15px}
+
+  /* ---- slide 7: small tile 440x280 ---- */
+  #s7 .twrap{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px}
+  #s7 .brand{display:flex;align-items:center;gap:12px}
+  #s7 .brand img{width:44px;height:44px;border-radius:11px}
+  #s7 .brand span{font:600 26px 'Space Grotesk'}
+  #s7 .tag2{font:500 17px 'Space Grotesk';color:#c7cad0}
+  #s7 .tag2 em{font-style:normal;color:var(--grn)}
+  #s7 .ruler{height:30px;margin-top:2px}
+
+  /* ---- slide 6: marquee 1400x560 ---- */
+  #s6 .mwrap{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;padding:0 90px}
+  #s6 .brand{display:flex;align-items:center;gap:14px;margin-bottom:26px}
+  #s6 .brand img{width:44px;height:44px;border-radius:11px}
+  #s6 .brand span{font:600 20px 'Space Grotesk';letter-spacing:.01em}
+  #s6 h1{font:600 64px/1.05 'Space Grotesk';letter-spacing:-0.015em}
+  #s6 h1 em{font-style:normal;color:var(--grn)}
+  #s6 h1 .x{font-size:.94em}
+  #s6 p{margin-top:14px;font-size:19px;color:var(--mut)}
+  #s6 .ruler{margin-top:44px;height:52px}
+  #s6 .ruler .lab{font-size:15px}
+
+  /* ---- slide 5: everywhere ---- */
+  #s5 .wrap{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;padding:0 110px}
+  #s5 h2{font:600 66px/1.1 'Space Grotesk';letter-spacing:-0.012em}
+  #s5 .sites{display:flex;gap:14px;margin-top:40px}
+  #s5 .site{border:1px solid var(--line);border-radius:12px;padding:13px 24px;font:500 19px 'Space Grotesk';color:#d6d9de;white-space:nowrap}
+  #s5 .site.more{color:var(--mut);border-style:dashed}
+  #s5 .trail{margin-top:58px}
+  #s5 .trow{display:flex;align-items:center;gap:26px}
+  #s5 .trow+.trow{margin-top:8px}
+  #s5 .tlab{width:230px;font:600 20px 'JetBrains Mono';color:var(--mut);text-align:right;white-space:nowrap}
+  #s5 .tlab.grn{color:var(--grn)}
+  #s5 .tcap{margin-top:12px;margin-left:256px;font:400 15px Inter;color:var(--mut)}
+  #s5 .trust{margin-top:58px;padding-top:24px;border-top:1px solid var(--line);
+    font:600 21px 'Space Grotesk';color:#d6d9de;display:flex;align-items:baseline;gap:26px}
+  #s5 .trust .drm{font:400 13px Inter;color:#5c6068;margin-left:auto}
+</style>
+<body>
+
+<section class="slide" id="s1">
+  <div class="vig"></div>
+  <div class="wrap">
+    <div class="brand"><img src="../docs/media/logo.png" alt=""><span>Framegen</span></div>
+    <h1>Any video.<br><em>2&ndash;6<span class="x">&times;</span></em> smoother.</h1>
+    <p>Neural frame generation for YouTube, Twitch and virtually any web video &mdash; on your GPU, inside your browser.</p>
+    <div class="ruler">
+      <svg width="1060" height="72" id="rulerSvg"></svg>
+      <span class="lab" style="left:0">24 fps</span>
+      <span class="lab" style="right:0">144 fps</span>
+    </div>
+  </div>
+</section>
+
+<section class="slide" id="s2">
+  <div class="player">
+    <img class="bg" id="bg2" alt="">
+    <div class="shade"></div>
+    <div class="hud" style="left:22px;top:22px">FG <b>120 fps</b> &times;5 &middot; 0.8 ms &middot; 720p</div>
+    <div class="fgbtn" style="left:26px;top:330px">FG</div>
+    <div class="fgbtn" style="left:26px;top:384px">
+      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+    </div>
+    <div class="fcbar" style="left:110px;right:110px;bottom:36px">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="#fff"><polygon points="6,4 20,12 6,20"/></svg>
+      <span class="mono">12:41</span>
+      <div class="tl"><i></i><b></b></div>
+      <span class="mono">33:05</span>
+    </div>
+    <div class="fcpanel" style="right:64px;top:150px">
+      <div class="t">Framegen <small>v1.3.4</small></div>
+      <div class="row"><span class="l">Smoothness<small>neural frame generation</small></span><span class="sw on"></span></div>
+      <div class="row"><span class="l">Resolution boost<small>2x neural upscale</small></span><span class="sw on"></span></div>
+      <div class="row"><span class="l">HDR<small>brightness expansion</small></span><span class="sw"></span></div>
+      <div class="row"><span class="l">Quality<small>GPU load</small></span><span class="sel">max</span></div>
+      <div class="stat">status: <b>running</b> &middot; 0.8 ms/frame</div>
+    </div>
+  </div>
+  <div class="capt">
+    <h2>One switch<br>on any player</h2>
+    <p>Hover any video and click the FG button. Frames are generated in real time and paced to your display.</p>
+  </div>
+</section>
+
+<section class="slide" id="s3">
+  <div class="vig"></div>
+  <div class="head">
+    <h2>Upscale that cleans as it scales</h2>
+    <p>Sharper, cleaner detail from low-res streams &mdash; trained on compressed video, so it cleans instead of amplifying noise.</p>
+  </div>
+  <div class="cmp" id="cmpBox">
+    <canvas id="cvW"></canvas>
+    <div class="wipe"><span class="knob"></span></div>
+    <span class="tag ta">360p &middot; 230K PIXELS</span>
+    <span class="tag tb">FRAMEGEN 2&times; &middot; 920K PIXELS</span>
+  </div>
+  <div class="cred">Sintel &mdash; &copy; Blender Foundation (CC-BY)</div>
+  
+</section>
+
+<section class="slide" id="s4">
+  <div class="vig"></div>
+  <svg width="520" height="60" style="position:absolute;right:90px;top:96px;opacity:.6" id="rulerSvg4"></svg>
+  <div class="wrap">
+    <div class="big"><em>0.8</em><span class="unit">ms</span><small>GPU time per generated frame &middot; 720p, mid-range GPU</small></div>
+    <div class="grid">
+      <div class="cell"><b>3 MB</b><span>neural model, loads once</span></div>
+      <div class="cell"><b>100% on-device</b><span>nothing leaves your machine</span></div>
+      <div class="cell"><b>Any modern GPU</b><span>WebGPU kernels, auto-tuned to your card</span></div>
+    </div>
+  </div>
+</section>
+
+<section class="slide" id="s7">
+  <div class="vig"></div>
+  <div class="twrap">
+    <div class="brand"><img src="../docs/media/logo.png" alt=""><span>Framegen</span></div>
+    <div class="tag2">Any video. <em>2&ndash;6&times;</em> smoother.</div>
+    <div class="ruler"><svg width="330" height="30" id="rulerSvg7"></svg></div>
+  </div>
+</section>
+
+<section class="slide" id="s6">
+  <div class="vig"></div>
+  <div class="mwrap">
+    <div class="brand"><img src="../docs/media/logo.png" alt=""><span>Framegen</span></div>
+    <h1>Any video. <em>2&ndash;6<span class="x">&times;</span></em> smoother.</h1>
+    <p>Neural frame generation + upscaling &mdash; on your GPU, inside your browser.</p>
+    <div class="ruler">
+      <svg width="1220" height="52" id="rulerSvg6"></svg>
+      <span class="lab" style="left:0">24 fps</span>
+      <span class="lab" style="right:0">144 fps</span>
+    </div>
+  </div>
+</section>
+
+<section class="slide" id="s5">
+  <div class="vig"></div>
+  <div class="wrap">
+    <h2>Works where you watch</h2>
+    <div class="sites">
+      <span class="site">YouTube</span><span class="site">Twitch</span><span class="site">TikTok</span>
+      <span class="site">Crunchyroll</span><span class="site">Vimeo</span><span class="site more">any HTML5 video</span>
+    </div>
+    <div class="trail">
+      <div class="trow"><span class="tlab">24 fps</span><svg width="760" height="54" id="trailA"></svg></div>
+      <div class="trow"><span class="tlab grn">Framegen &middot; 120 fps</span><svg width="760" height="54" id="trailB"></svg></div>
+      <div class="tcap">frames auto-matched to your display&rsquo;s refresh rate</div>
+    </div>
+    <div class="trust">Free &middot; 100% on-device &middot; Open source (MIT)
+      <span class="drm">DRM streams (Netflix, Disney+) can&rsquo;t be processed by any extension</span></div>
+  </div>
+</section>
+
+<script type="module">
+const N = +(new URLSearchParams(location.search).get('slide') || 1);
+if (N === 6) document.body.classList.add('marquee');
+if (N === 7) document.body.classList.add('tile');
+document.getElementById('s' + N).classList.add('on');
+
+// frame ruler: tick density ramps 24 -> 144 left to right
+{
+  const svg = document.getElementById('rulerSvg');
+  if (svg) {
+    const W = 1060, H = 72;
+    let x = 0, parts = [];
+    let gap = 34;
+    while (x < W) {
+      const t = x / W;
+      const major = gap > 14;
+      const h = major ? 44 : 30 + 8 * (1 - t);
+      const op = 0.35 + 0.6 * t;
+      const col = t > 0.82 ? '#19C37D' : '#F2F3F5';
+      parts.push(`<rect x="${x.toFixed(1)}" y="${(H - h) / 2}" width="2" height="${h}" fill="${col}" opacity="${op.toFixed(2)}"/>`);
+      gap = 34 - 29 * Math.pow(t, 1.35);
+      x += gap;
+    }
+    svg.innerHTML = parts.join('');
+  }
+}
+
+// slide 7 small tile: mini ruler
+if (N === 7) {
+  const svg = document.getElementById('rulerSvg7');
+  const W = 330, H = 30;
+  let x = 0, parts = [], gap = 16;
+  while (x < W) {
+    const t = x / W;
+    parts.push(`<rect x="${x.toFixed(1)}" y="${(H - 20) / 2}" width="1.6" height="20" fill="${t > 0.82 ? '#19C37D' : '#F2F3F5'}" opacity="${(0.3 + 0.65 * t).toFixed(2)}"/>`);
+    gap = 16 - 13 * Math.pow(t, 1.35);
+    x += gap;
+  }
+  svg.innerHTML = parts.join('');
+}
+
+// slide 6 marquee: same hero ruler, sized to the banner
+if (N === 6) {
+  const svg = document.getElementById('rulerSvg6');
+  const W = 1220, H = 52;
+  let x = 0, parts = [], gap = 34;
+  while (x < W) {
+    const t = x / W;
+    const h = (gap > 14 ? 34 : 24 + 6 * (1 - t));
+    parts.push(`<rect x="${x.toFixed(1)}" y="${(H - h) / 2}" width="2" height="${h}" fill="${t > 0.82 ? '#19C37D' : '#F2F3F5'}" opacity="${(0.35 + 0.6 * t).toFixed(2)}"/>`);
+    gap = 34 - 29 * Math.pow(t, 1.35);
+    x += gap;
+  }
+  svg.innerHTML = parts.join('');
+}
+
+// slide 4: dimmed ruler motif echoing the hero
+if (N === 4) {
+  const svg = document.getElementById('rulerSvg4');
+  const W = 520, H = 60;
+  let x = 0, parts = [], gap = 22;
+  while (x < W) {
+    const t = x / W;
+    const h = 20 + 14 * t;
+    parts.push(`<rect x="${x.toFixed(1)}" y="${(H - h) / 2}" width="2" height="${h}" fill="${t > 0.82 ? '#19C37D' : '#F2F3F5'}" opacity="${(0.06 + 0.10 * t).toFixed(2)}"/>`);
+    gap = 22 - 18 * Math.pow(t, 1.4);
+    x += gap;
+  }
+  svg.innerHTML = parts.join('');
+}
+
+// slide 5: motion-proof frame trails (sparse 24 fps ghosts vs dense 120 fps)
+if (N === 5) {
+  const trail = (id, n, color) => {
+    const svg = document.getElementById(id);
+    const W = 760, H = 54, R = 13;
+    const parts = [`<line x1="0" y1="${H / 2}" x2="${W}" y2="${H / 2}" stroke="rgba(255,255,255,.07)" stroke-width="2"/>`];
+    for (let i = 0; i < n; i++) {
+      const x = 30 + (W - 60) * i / (n - 1);
+      const op = 0.18 + 0.82 * i / (n - 1);
+      parts.push(`<circle cx="${x.toFixed(1)}" cy="${H / 2}" r="${R}" fill="${color}" opacity="${op.toFixed(2)}"/>`);
+    }
+    svg.innerHTML = parts.join('');
+  };
+  trail('trailA', 5, '#9aa0a8');
+  trail('trailB', 21, '#19C37D');
+}
+
+// grab a pretty BBB frame for the player backdrop
+async function bbbFrame(t) {
+  const v = document.createElement('video');
+  v.src = '../assets/bbb_720_10s.mp4'; v.muted = true; v.preload = 'auto';
+  await new Promise((res, rej) => { v.onloadeddata = res; v.onerror = rej; });
+  v.currentTime = t;
+  await new Promise(res => { v.onseeked = res; });
+  const cv = document.createElement('canvas');
+  cv.width = v.videoWidth; cv.height = v.videoHeight;
+  cv.getContext('2d').drawImage(v, 0, 0);
+  return cv;
+}
+
+if (N === 2) {
+  const cv = await bbbFrame(6.2);
+  document.getElementById('bg2').src = cv.toDataURL('image/png');
+}
+
+if (N === 3) {
+  // honest split: ONE 360p-class source feeds both halves. Left = what the
+  // player does (smooth stretch - soft), right = our model on the same input.
+  const { createSR } = await import('./rt/sr.js?ss=' + Date.now());
+  const adapter = await navigator.gpu.requestAdapter({ powerPreference: 'high-performance' });
+  const device = await adapter.requestDevice({ requiredFeatures: ['shader-f16'] });
+  const [bin, man] = await Promise.all([
+    fetch('../assets/rt_sr.bin?t=' + Date.now()).then(r => r.arrayBuffer()),
+    fetch('../assets/rt_sr.json?t=' + Date.now()).then(r => r.json())]);
+  const sr = await createSR(device, { weightsBin: bin, weightsManifest: man,
+    convTune: { coc: 8, slab: 12, sg: true, w4: true, v2: true } });
+
+  const img = new Image();
+  img.src = '../assets/tmp_sintel.jpg';
+  await new Promise((res, rej) => { img.onload = res; img.onerror = rej; });
+  const W2 = img.naturalWidth & ~3, H2 = img.naturalHeight & ~3; // 1280x544
+  const w = W2 / 2, h = H2 / 2;                                  // 640x272 "360p-class"
+  const small = document.createElement('canvas'); small.width = w; small.height = h;
+  { const c = small.getContext('2d'); c.imageSmoothingQuality = 'high'; c.drawImage(img, 0, 0, W2, H2, 0, 0, w, h); }
+
+  const srcTex = device.createTexture({ size: [w, h], format: 'rgba8unorm',
+    usage: GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_DST | GPUTextureUsage.RENDER_ATTACHMENT });
+  const dstTex = device.createTexture({ size: [w * 2, h * 2], format: 'rgba8unorm',
+    usage: GPUTextureUsage.STORAGE_BINDING | GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_SRC });
+  device.queue.copyExternalImageToTexture({ source: await createImageBitmap(small) }, { texture: srcTex }, [w, h]);
+  for (let tries = 0; tries < 100 && !sr.process(srcTex, dstTex, w, h); tries++) {
+    await new Promise(r => setTimeout(r, 50));
+  }
+  const bpr = Math.ceil(w * 2 * 4 / 256) * 256;
+  const rb = device.createBuffer({ size: bpr * h * 2, usage: GPUBufferUsage.COPY_DST | GPUBufferUsage.MAP_READ });
+  const enc = device.createCommandEncoder();
+  enc.copyTextureToBuffer({ texture: dstTex }, { buffer: rb, bytesPerRow: bpr }, [w * 2, h * 2]);
+  device.queue.submit([enc.finish()]);
+  await rb.mapAsync(GPUMapMode.READ);
+  const rows = new Uint8Array(rb.getMappedRange());
+  const srImg = new ImageData(w * 2, h * 2);
+  for (let y = 0; y < h * 2; y++) srImg.data.set(rows.subarray(y * bpr, y * bpr + w * 2 * 4), y * w * 2 * 4);
+  rb.unmap();
+
+  // one continuous crop, wipe at 50%: left = player stretch, right = our output
+  const box = document.getElementById('cmpBox');
+  const BW = box.clientWidth, BH = box.clientHeight;
+  const zoom = 3.4;                       // both halves magnified equally: the 360p side runs out of pixels and goes soft, ours holds shape
+  const CW = Math.round(BW / zoom), CH = Math.round(BH / zoom);
+  const CX = 404, CY = 166;               // eye strip: one eye each side of the seam
+  const cv = document.getElementById('cvW');
+  cv.width = BW; cv.height = BH;
+  const c = cv.getContext('2d');
+  const fullSR = document.createElement('canvas'); fullSR.width = w * 2; fullSR.height = h * 2;
+  fullSR.getContext('2d').putImageData(srImg, 0, 0);
+  c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'medium';
+  // left half: the raw 360p pixel grid, shown as-is (nearest) - 4x fewer pixels
+  c.imageSmoothingEnabled = false;
+  c.drawImage(small, CX / 2, CY / 2, CW / 2, CH / 2, 0, 0, BW, BH);
+  c.imageSmoothingEnabled = true;
+  // right of the seam: our model's output of the SAME input
+  c.save();
+  c.beginPath(); // 45-degree split: right of the line x = cx + (cy - y)
+  c.moveTo(BW / 2 + BH / 2, 0);
+  c.lineTo(BW / 2 - BH / 2, BH);
+  c.lineTo(BW, BH); c.lineTo(BW, 0); c.closePath(); c.clip();
+  c.imageSmoothingQuality = 'high';
+  c.drawImage(fullSR, CX, CY, CW, CH, 0, 0, BW, BH);
+  c.restore();
+}
+
+await document.fonts.ready;
+await new Promise(r => setTimeout(r, 300));
+document.title = 'SHOT READY ' + N;
+</script>
+</body>

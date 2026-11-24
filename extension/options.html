@@ -1,0 +1,240 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Framegen B站版 - 高级设置</title>
+  <link rel="stylesheet" href="ui.css">
+  <link rel="stylesheet" href="options.css">
+  <script type="module" src="options.js"></script>
+</head>
+<body>
+  <header class="app-bar">
+    <div class="brand">
+      <span class="brand-dot" style="background:#00aeec" aria-hidden="true"></span>
+      <strong>Framegen</strong>
+      <h1>B站专属设置</h1>
+      <span class="version" id="version"></span>
+    </div>
+    <div class="header-actions">
+      <div id="runtimeStatus" class="runtime-status" role="status" aria-live="polite">设置已就绪</div>
+      <a class="engine-link" href="https://github.com/getflyhigh/flyhigh-engine" target="_blank" rel="noopener noreferrer"><span>基于</span> <b>FlyHigh engine</b></a>
+    </div>
+  </header>
+
+  <div class="app-shell">
+    <nav class="side-nav" aria-label="设置分区">
+      <a href="#generation" data-nav>帧生成</a>
+      <a href="#motion" data-nav>运动与动漫</a>
+      <a href="#upscale" data-nav>超分辨率</a>
+      <a href="#player" data-nav>播放器显示</a>
+      <a href="#diagnostics" data-nav>诊断调试</a>
+    </nav>
+
+    <main class="workspace">
+      <form id="settingsForm" novalidate>
+        <section id="generation" class="settings-section" aria-labelledby="generationHeading">
+          <div class="section-heading">
+            <h2 id="generationHeading">帧生成</h2>
+            <p>设置目标输出帧率与推理画质精度。</p>
+          </div>
+
+          <div class="setting-row">
+            <div class="setting-copy">
+              <label for="fg">开启帧生成</label>
+              <p id="fgHint">播放视频时实时生成中间插帧。</p>
+            </div>
+            <input id="fg" name="fg" class="switch" type="checkbox" aria-describedby="fgHint">
+          </div>
+
+          <div class="setting-row">
+            <div class="setting-copy">
+              <label for="factor">目标帧率</label>
+              <p id="factorHint">支持按屏幕刷新率匹配，或固定 2× / 3× 源帧率。</p>
+            </div>
+            <select id="factor" name="factor" aria-describedby="factorHint">
+              <option value="hz">按屏幕帧率</option>
+              <option value="2">2× 源帧率</option>
+              <option value="3">3× 源帧率</option>
+            </select>
+          </div>
+
+          <div class="setting-row">
+            <div class="setting-copy">
+              <label for="max3xFallback">超过 3× 自动降回 3×</label>
+              <p id="max3xFallbackHint">当目标帧率超过有效源帧率 3 倍（如 30fps 跑 180Hz 需 6×）时，自动回落为 3× 以避免高倍插帧鬼影。</p>
+            </div>
+            <input id="max3xFallback" name="max3xFallback" class="switch" type="checkbox" aria-describedby="max3xFallbackHint">
+          </div>
+
+          <div class="setting-row">
+            <div class="setting-copy">
+              <label for="limitToDisplay">不超过显示器刷新率</label>
+              <p id="limitToDisplayHint">开启后输出上限锁定为显示器实际刷新率。</p>
+            </div>
+            <input id="limitToDisplay" name="limitToDisplay" class="switch" type="checkbox" aria-describedby="limitToDisplayHint">
+          </div>
+
+          <div id="fillDisplayRow" class="setting-row">
+            <div class="setting-copy">
+              <label for="fillDisplay">跑满实测刷新率</label>
+              <p id="fillDisplayHint">使用实测刷新率而不是 97% 安全余量。</p>
+            </div>
+            <input id="fillDisplay" name="fillDisplay" class="switch" type="checkbox" aria-describedby="fillDisplayHint">
+          </div>
+
+          <div class="setting-row">
+            <div class="setting-copy">
+              <label for="res">推理画质</label>
+              <p id="resHint">神经网络内部计算分辨率。480p 均衡是模型原生尺度；更高档位会显著增加显卡开销。</p>
+            </div>
+            <select id="res" name="res" aria-describedby="resHint">
+              <option value="288">低功耗 · 288p</option>
+              <option value="360">高效 · 360p</option>
+              <option value="480">均衡 · 480p</option>
+              <option value="720">高 · 720p</option>
+              <option value="1080">超高 · 1080p</option>
+            </select>
+          </div>
+        </section>
+
+        <section id="motion" class="settings-section" aria-labelledby="motionHeading">
+          <div class="section-heading">
+            <h2 id="motionHeading">运动与动漫</h2>
+            <p>控制动漫抽帧处理、字幕保护与边缘采样。</p>
+          </div>
+
+          <div class="setting-row">
+            <div class="setting-copy">
+              <label for="anime">动漫模式</label>
+              <p id="animeHint">自动识别一拍二 / 一拍三等重复绘图帧，避免把静止帧错误混合。</p>
+            </div>
+            <input id="anime" name="anime" class="switch" type="checkbox" aria-describedby="animeHint">
+          </div>
+
+          <div class="setting-row">
+            <div class="setting-copy">
+              <label for="cadenceSmoothing">平滑动画帧节奏 <span class="badge">实验性</span></label>
+              <p id="cadenceSmoothingHint">配合动漫模式使用：强制将一拍二/一拍三匀速展开为连续插帧。因切换需重建 WebGPU 流并增加前置缓冲，需手动启用。</p>
+            </div>
+            <input id="cadenceSmoothing" name="cadenceSmoothing" class="switch" type="checkbox" aria-describedby="cadenceSmoothingHint">
+          </div>
+
+          <div class="setting-row">
+            <div class="setting-copy">
+              <label for="periodicRepair">周期纹理修复</label>
+              <p id="periodicRepairHint">改善镜头横移时栅栏、百叶窗等重复条纹的闪烁与重影。</p>
+            </div>
+            <input id="periodicRepair" name="periodicRepair" class="switch" type="checkbox" aria-describedby="periodicRepairHint">
+          </div>
+
+          <div class="setting-row">
+            <div class="setting-copy">
+              <label for="guard">静态字幕与台标保护</label>
+              <p id="guardHint">视频内嵌硬字幕、台标与静止 HUD 直接取自源帧，不随背景一起扭曲。</p>
+            </div>
+            <input id="guard" name="guard" class="switch" type="checkbox" aria-describedby="guardHint">
+          </div>
+
+          <div class="setting-row">
+            <div class="setting-copy">
+              <label for="renderCubic">双三次锐利采样</label>
+              <p id="renderCubicHint">生成帧采用双三次插值输出，发丝与线条更清晰（每帧约多 0.2ms）。</p>
+            </div>
+            <input id="renderCubic" name="renderCubic" class="switch" type="checkbox" aria-describedby="renderCubicHint">
+          </div>
+        </section>
+
+        <section id="upscale" class="settings-section" aria-labelledby="upscaleHeading">
+          <div class="section-heading">
+            <h2 id="upscaleHeading">超分辨率</h2>
+            <p>使用 TinySR 神经超分将原视频放大至显示窗口分辨率，支持超采样抗锯齿降回窗口大小。</p>
+          </div>
+
+          <div class="setting-row">
+            <div class="setting-copy">
+              <label for="sr">开启神经超分</label>
+              <p id="srHint">当目标输出分辨率（显示窗口 × 超采样系数）大于原视频分辨率时，运行 TinySR 2× 超分并降采样至目标尺寸。</p>
+            </div>
+            <input id="sr" name="sr" class="switch" type="checkbox" aria-describedby="srHint">
+          </div>
+
+          <div id="srScaleRow" class="setting-row setting-row-range">
+            <div class="setting-copy">
+              <label for="srScale">超采样系数（1.00× ~ 1.50×）</label>
+              <p id="srScaleHint">1.00× 直接超分匹配显示窗口分辨率；1.05× ~ 1.50× 先超分到更高分辨率再降采样回显示窗口。</p>
+            </div>
+            <div class="range-control">
+              <span id="srScaleValue" class="range-value">1.00×</span>
+              <input id="srScale" name="srScale" type="range" min="1" max="1.5" step="0.05" value="1"
+                aria-label="超采样系数" aria-describedby="srScaleHint srScaleValue">
+            </div>
+          </div>
+        </section>
+
+        <section id="player" class="settings-section" aria-labelledby="playerHeading">
+          <div class="section-heading">
+            <h2 id="playerHeading">播放器显示</h2>
+            <p>控制视频画面上的信息显示。</p>
+          </div>
+
+          <div class="setting-row">
+            <div class="setting-copy">
+              <label for="showFps">帧率显示</label>
+              <p id="showFpsHint">在播放器左上角显示当前输出 fps 与帧预算负载百分比。</p>
+            </div>
+            <input id="showFps" name="showFps" class="switch" type="checkbox" aria-describedby="showFpsHint">
+          </div>
+
+          <div class="setting-row">
+            <div class="setting-copy">
+              <label for="showWarnings">性能告警提示</label>
+              <p id="showWarningsHint">当显卡过载或持续掉帧时显示温和提醒。</p>
+            </div>
+            <input id="showWarnings" name="showWarnings" class="switch" type="checkbox" aria-describedby="showWarningsHint">
+          </div>
+
+          <div class="setting-row">
+            <div class="setting-copy">
+              <label for="subtitleOverlay">字幕层保持置顶</label>
+              <p id="subtitleOverlayHint">确保浏览器原生字幕轨道显示在插帧画面上方。</p>
+            </div>
+            <input id="subtitleOverlay" name="subtitleOverlay" class="switch" type="checkbox" aria-describedby="subtitleOverlayHint">
+          </div>
+        </section>
+
+        <section id="diagnostics" class="settings-section" aria-labelledby="diagnosticsHeading">
+          <div class="section-heading">
+            <h2 id="diagnosticsHeading">诊断调试</h2>
+            <p>用于核对插帧前后画面差异与详细 GPU 耗时。</p>
+          </div>
+
+          <div class="setting-row">
+            <div class="setting-copy">
+              <label for="compare">分屏对比</label>
+              <p id="compareHint">拖动分割线对比左侧原视频与右侧插帧超分画面。</p>
+            </div>
+            <input id="compare" name="compare" class="switch" type="checkbox" aria-describedby="compareHint">
+          </div>
+
+          <div class="setting-row">
+            <div class="setting-copy">
+              <label for="debug">调试叠加层</label>
+              <p id="debugHint">在画面左上角显示完整的 pair / mid / present 等技术调试数据。</p>
+            </div>
+            <input id="debug" name="debug" class="switch" type="checkbox" aria-describedby="debugHint">
+          </div>
+        </section>
+      </form>
+
+      <div class="action-bar">
+        <strong id="editState" role="status" aria-live="polite">已是最新设置</strong>
+        <div class="action-buttons">
+          <button id="resetDraft" class="button button-quiet" type="button">重置</button>
+          <button id="applySettings" class="button button-primary" type="button">应用设置</button>
+        </div>
+      </div>
+    </main>
+  </div>
+</body>
+</html>

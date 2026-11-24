@@ -1,0 +1,11 @@
+[workspace]
+resolver = "2"
+members = ["crates/rife-core", "crates/rife-wgpu", "crates/framegen-native"]
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1
+
+[profile.dev]
+opt-level = 1
